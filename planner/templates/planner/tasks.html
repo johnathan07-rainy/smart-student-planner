@@ -1,0 +1,287 @@
+{% extends "planner/base.html" %}
+{% load static %}
+
+{% block page_title %}My Tasks · Smart Student Planner{% endblock %}
+{% block body_class %}tasks-page{% endblock %}
+{% block active_navigation %}tasks{% endblock %}
+{% block breadcrumb %}Tasks{% endblock %}
+
+{% block topbar %}
+  <header class="topbar overview-topbar tasks-topbar">
+    <div>
+      <p class="overview-breadcrumb">STUDYSPACE <span aria-hidden="true">/</span> TASKS</p>
+      <h1>My Tasks</h1>
+    </div>
+    <div class="topbar-tools">
+      <div class="global-search" aria-label="Search presentation, not currently available">
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+        <span>Search your workspace</span>
+        <kbd>⌘ K</kbd>
+      </div>
+      <div class="profile-chip">
+        <span class="profile-avatar" aria-hidden="true">S</span>
+        <span><strong>Student</strong><small>My workspace</small></span>
+        <span class="profile-chevron" aria-hidden="true">⌄</span>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block page_content %}
+  <main class="tasks-redesign">
+    <section class="tasks-hero entrance" aria-labelledby="tasks-heading">
+      <div>
+        <p class="overview-eyebrow">A CLEAR PLAN FOR WHAT'S NEXT</p>
+        <h2 id="tasks-heading">My Tasks</h2>
+        <p>Keep your priorities close and make steady progress.</p>
+      </div>
+      <div class="tasks-hero-actions">
+        <a class="tasks-create-action" href="#create-task"><span aria-hidden="true">＋</span> Add Task</a>
+        <a class="tasks-ai-action" href="#ai-create"><span aria-hidden="true">✦</span> AI Create Task</a>
+      </div>
+    </section>
+
+    <section class="tasks-stats" aria-label="Task summary">
+      <article class="overview-stat stat-tasks entrance">
+        <span class="overview-stat-icon" aria-hidden="true">◷</span>
+        <p>Total Tasks</p><strong data-count="{{ task_count }}">{{ task_count }}</strong>
+        <small>Across your study list</small>
+      </article>
+      <article class="overview-stat stat-deadlines entrance">
+        <span class="overview-stat-icon" aria-hidden="true">◌</span>
+        <p>Pending</p><strong data-count="{{ pending_task_count }}">{{ pending_task_count }}</strong>
+        <small>Ready for your next step</small>
+      </article>
+      <article class="overview-stat stat-complete entrance">
+        <span class="overview-stat-icon" aria-hidden="true">✓</span>
+        <p>Completed</p><strong data-count="{{ completed_task_count }}">{{ completed_task_count }}</strong>
+        <small>Progress you've made</small>
+      </article>
+      <article class="overview-stat stat-notes entrance">
+        <span class="overview-stat-icon" aria-hidden="true">!</span>
+        <p>Overdue</p><strong data-count="{{ overdue_task_count }}">{{ overdue_task_count }}</strong>
+        <small>Past due and still open</small>
+      </article>
+    </section>
+
+    <section class="tasks-ai-workflow{% if ai_preview_form %} has-preview{% endif %}" id="ai-create" aria-label="AI task creation">
+      <section class="tasks-ai-panel overview-panel" aria-labelledby="ai-task-heading">
+        <div class="tasks-ai-heading">
+          <span aria-hidden="true">✦</span>
+          <div>
+            <p class="overview-section-label">OPTIONAL AI ASSISTANCE</p>
+            <h2 id="ai-task-heading">AI Create Task</h2>
+          </div>
+        </div>
+        <p class="tasks-ai-description">Describe your task naturally. Groq will suggest task details for you to review before anything is saved.</p>
+        {% if ai_error %}<p class="tasks-ai-error" role="alert">{{ ai_error }}</p>{% endif %}
+        <form class="tasks-ai-request-form" method="post" action="{% url 'planner:ai-task-preview' %}">
+          {% csrf_token %}
+          <div class="field">
+            <label for="{{ ai_description_form.description.id_for_label }}">{{ ai_description_form.description.label }}</label>
+            {{ ai_description_form.description }}
+            <p class="tasks-ai-help" id="ai-task-description-help">Your description is sent to Groq for extraction. Review and edit every field before confirming.</p>
+            <div class="error" id="ai-task-description-error" aria-live="polite">{{ ai_description_form.description.errors|join:" " }}</div>
+          </div>
+          <button class="tasks-filter-button" type="submit"><span aria-hidden="true">✦</span> Generate preview</button>
+        </form>
+      </section>
+
+      {% if ai_preview_form %}
+        <section class="tasks-ai-preview overview-panel" aria-labelledby="ai-preview-heading">
+          <div class="tasks-ai-preview-heading">
+            <div>
+              <p class="overview-section-label">REVIEW BEFORE SAVING</p>
+              <h2 id="ai-preview-heading">Task preview</h2>
+            </div>
+            <span class="tasks-preview-badge">Not saved</span>
+          </div>
+          <p class="tasks-ai-description">Check the extracted details and make any changes. This preview will expire after 30 minutes.</p>
+          <form method="post" action="{% url 'planner:ai-task-confirm' %}" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="draft_id" value="{{ ai_draft_id }}">
+            <input type="hidden" name="description" value="{{ ai_description_form.description.value|default:'' }}">
+            <div class="task-create-grid">
+              <div class="field"><label for="{{ ai_preview_form.title.id_for_label }}">{{ ai_preview_form.title.label }}</label>{{ ai_preview_form.title }}<div class="error" id="todo-ai-preview-title-error" aria-live="polite">{{ ai_preview_form.title.errors|join:" " }}</div></div>
+              <div class="field"><label for="{{ ai_preview_form.course_name.id_for_label }}">{{ ai_preview_form.course_name.label }} <span>(optional)</span></label>{{ ai_preview_form.course_name }}<div class="error" id="todo-ai-preview-course-error" aria-live="polite">{{ ai_preview_form.course_name.errors|join:" " }}</div></div>
+              <div class="field"><label for="{{ ai_preview_form.due_date.id_for_label }}">{{ ai_preview_form.due_date.label }} <span>(optional)</span></label>{{ ai_preview_form.due_date }}<div class="error" id="todo-ai-preview-due-date-error" aria-live="polite">{{ ai_preview_form.due_date.errors|join:" " }}</div></div>
+              <div class="field"><label for="{{ ai_preview_form.priority.id_for_label }}">{{ ai_preview_form.priority.label }}</label>{{ ai_preview_form.priority }}<div class="error" id="todo-ai-preview-priority-error" aria-live="polite">{{ ai_preview_form.priority.errors|join:" " }}</div></div>
+            </div>
+            <button class="primary-button" type="submit">Confirm and save task</button>
+          </form>
+        </section>
+      {% endif %}
+    </section>
+
+    <section class="tasks-toolbar overview-panel" aria-label="Search and filter tasks">
+      <div class="tasks-toolbar-heading">
+        <div>
+          <p class="overview-section-label">YOUR TO-DO LIST</p>
+          <h2>All Tasks <span class="overview-count">{{ task_count }}</span></h2>
+        </div>
+        <p>{{ filtered_task_count }} in this view</p>
+      </div>
+      <form class="tasks-filter-form" method="get" role="search" aria-label="Search and filter tasks">
+        <div class="tasks-search-field">
+          <label class="visually-hidden" for="task-search">Search task title or course</label>
+          <span aria-hidden="true">⌕</span>
+          <input id="task-search" name="q" type="search" value="{{ search_query }}" placeholder="Search task titles or courses">
+        </div>
+        <div class="tasks-filter-select">
+          <label class="visually-hidden" for="priority-select">Filter by priority</label>
+          <select id="priority-select" name="priority">
+            <option value="all"{% if priority_filter == "all" %} selected{% endif %}>All priorities</option>
+            <option value="high"{% if priority_filter == "high" %} selected{% endif %}>High priority</option>
+            <option value="medium"{% if priority_filter == "medium" %} selected{% endif %}>Medium priority</option>
+            <option value="low"{% if priority_filter == "low" %} selected{% endif %}>Low priority</option>
+          </select>
+        </div>
+        <div class="tasks-filter-select">
+          <label class="visually-hidden" for="status-select">Filter by status</label>
+          <select id="status-select" name="status">
+            <option value="all"{% if status_filter == "all" %} selected{% endif %}>All statuses</option>
+            <option value="open"{% if status_filter == "open" %} selected{% endif %}>Open</option>
+            <option value="completed"{% if status_filter == "completed" %} selected{% endif %}>Completed</option>
+          </select>
+        </div>
+        <button class="tasks-filter-button" type="submit">Apply filters</button>
+        {% if search_query or priority_filter != "all" or status_filter != "all" %}
+          <a class="tasks-clear-link" href="{% url 'planner:tasks' %}">Clear</a>
+        {% endif %}
+      </form>
+      <p class="tasks-filter-note">Priority is saved with each task and stays independent of its due date.</p>
+    </section>
+
+    <section class="tasks-list-panel overview-panel" aria-label="Task lists">
+      <section class="task-list-section" aria-labelledby="open-tasks-heading">
+        <div class="tasks-list-heading">
+          <div>
+            <p class="overview-section-label">IN PROGRESS</p>
+            <h2 id="open-tasks-heading">Open Tasks <span class="overview-count">{{ pending_todos|length }}</span></h2>
+          </div>
+        </div>
+        <div class="tasks-card-list" aria-live="polite">
+          {% for todo in pending_todos %}
+            <article class="professional-task-card{% if todo.due_state == 'overdue' %} task-is-overdue{% elif todo.due_state == 'today' %} task-is-today{% endif %}">
+              <form class="task-toggle-form" method="post" action="{% url 'planner:todo-toggle' todo.pk %}">
+                {% csrf_token %}<input type="hidden" name="return_to" value="tasks">
+                <button class="task-check" type="submit" aria-label="Mark {{ todo.title }} completed" aria-pressed="false"></button>
+              </form>
+              <div class="professional-task-main">
+                <div class="professional-task-title">
+                  <h3>{{ todo.title }}</h3>
+                  <span class="task-priority priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </div>
+                <p class="professional-task-meta">
+                  <span class="task-course">{% if todo.course_name %}{{ todo.course_name }}{% else %}No course{% endif %}</span>
+                  <span class="task-meta-separator" aria-hidden="true">·</span>
+                  <span class="task-due">{% if todo.due_date %}Due {{ todo.due_date|date:"M j, Y" }}{% else %}No due date{% endif %}</span>
+                </p>
+              </div>
+              <span class="task-due-state{% if todo.due_state == 'overdue' %} overdue-state{% elif todo.due_state == 'today' %} today-state{% endif %}">
+                {% if todo.due_state == "overdue" %}Overdue{% elif todo.due_state == "today" %}Due today{% elif todo.due_state == "upcoming" %}Upcoming{% else %}No date{% endif %}
+              </span>
+              <details class="task-edit-details">
+                <summary>Edit</summary>
+                <form method="post" action="{% url 'planner:todo-edit' todo.pk %}" novalidate>
+                  {% csrf_token %}<input type="hidden" name="return_to" value="tasks">
+                  <div class="task-edit-grid">
+                    <div class="field"><label for="{{ todo.edit_form.title.id_for_label }}">{{ todo.edit_form.title.label }}</label>{{ todo.edit_form.title }}<div class="error" aria-live="polite">{{ todo.edit_form.title.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.course_name.id_for_label }}">{{ todo.edit_form.course_name.label }} <span>(optional)</span></label>{{ todo.edit_form.course_name }}<div class="error" aria-live="polite">{{ todo.edit_form.course_name.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.due_date.id_for_label }}">{{ todo.edit_form.due_date.label }} <span>(optional)</span></label>{{ todo.edit_form.due_date }}<div class="error" aria-live="polite">{{ todo.edit_form.due_date.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.priority.id_for_label }}">{{ todo.edit_form.priority.label }}</label>{{ todo.edit_form.priority }}<div class="error" aria-live="polite">{{ todo.edit_form.priority.errors|join:" " }}</div></div>
+                  </div>
+                  <button class="primary-button" type="submit">Save changes</button>
+                </form>
+              </details>
+            </article>
+          {% empty %}
+            <div class="tasks-empty-state">
+              <span aria-hidden="true">✓</span>
+              <h3>{% if search_query or priority_filter != "all" or status_filter != "all" %}No open tasks in this view{% else %}You're all caught up{% endif %}</h3>
+              <p>{% if search_query or priority_filter != "all" or status_filter != "all" %}Try changing your search or filters to find tasks.{% else %}Your open tasks will appear here. Add one whenever you’re ready.{% endif %}</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="task-list-section completed-tasks-section" aria-labelledby="completed-tasks-heading">
+        <div class="tasks-list-heading">
+          <div>
+            <p class="overview-section-label">LOOK HOW FAR YOU'VE COME</p>
+            <h2 id="completed-tasks-heading">Completed Tasks <span class="overview-count">{{ completed_todos|length }}</span></h2>
+          </div>
+        </div>
+        <div class="tasks-card-list" aria-live="polite">
+          {% for todo in completed_todos %}
+            <article class="professional-task-card task-is-complete">
+              <form class="task-toggle-form" method="post" action="{% url 'planner:todo-toggle' todo.pk %}">
+                {% csrf_token %}<input type="hidden" name="return_to" value="tasks">
+                <button class="task-check is-checked" type="submit" aria-label="Reopen {{ todo.title }}" aria-pressed="true">✓</button>
+              </form>
+              <div class="professional-task-main">
+                <div class="professional-task-title">
+                  <h3>{{ todo.title }}</h3>
+                  <span class="task-priority priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </div>
+                <p class="professional-task-meta">
+                  <span class="task-course">{% if todo.course_name %}{{ todo.course_name }}{% else %}No course{% endif %}</span>
+                  <span class="task-meta-separator" aria-hidden="true">·</span>
+                  <span class="task-due">{% if todo.due_date %}Due {{ todo.due_date|date:"M j, Y" }}{% else %}No due date{% endif %}</span>
+                </p>
+              </div>
+              <span class="task-due-state completed-state">Completed</span>
+              <details class="task-edit-details">
+                <summary>Edit</summary>
+                <form method="post" action="{% url 'planner:todo-edit' todo.pk %}" novalidate>
+                  {% csrf_token %}<input type="hidden" name="return_to" value="tasks">
+                  <div class="task-edit-grid">
+                    <div class="field"><label for="{{ todo.edit_form.title.id_for_label }}">{{ todo.edit_form.title.label }}</label>{{ todo.edit_form.title }}<div class="error" aria-live="polite">{{ todo.edit_form.title.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.course_name.id_for_label }}">{{ todo.edit_form.course_name.label }} <span>(optional)</span></label>{{ todo.edit_form.course_name }}<div class="error" aria-live="polite">{{ todo.edit_form.course_name.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.due_date.id_for_label }}">{{ todo.edit_form.due_date.label }} <span>(optional)</span></label>{{ todo.edit_form.due_date }}<div class="error" aria-live="polite">{{ todo.edit_form.due_date.errors|join:" " }}</div></div>
+                    <div class="field"><label for="{{ todo.edit_form.priority.id_for_label }}">{{ todo.edit_form.priority.label }}</label>{{ todo.edit_form.priority }}<div class="error" aria-live="polite">{{ todo.edit_form.priority.errors|join:" " }}</div></div>
+                  </div>
+                  <button class="primary-button" type="submit">Save changes</button>
+                </form>
+              </details>
+            </article>
+          {% empty %}
+            <div class="tasks-empty-state compact-tasks-empty">
+              <span aria-hidden="true">✧</span>
+              <h3>{% if search_query or priority_filter != "all" or status_filter != "all" %}No completed tasks in this view{% else %}No completed tasks yet{% endif %}</h3>
+              <p>Tasks you complete will collect here.</p>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+    </section>
+
+    <section class="tasks-create-panel overview-panel" id="create-task" aria-labelledby="create-task-heading">
+      <div class="tasks-create-heading">
+        <div>
+          <p class="overview-section-label">PLAN YOUR NEXT STEP</p>
+          <h2 id="create-task-heading">Add a Task</h2>
+          <p>Keep the details simple. You can update them any time.</p>
+        </div>
+        <span aria-hidden="true">＋</span>
+      </div>
+      <form method="post" action="{% url 'planner:todo-create' %}" novalidate>
+        {% csrf_token %}<input type="hidden" name="return_to" value="tasks">
+        <div class="task-create-grid">
+          <div class="field"><label for="{{ todo_create_form.title.id_for_label }}">{{ todo_create_form.title.label }}</label>{{ todo_create_form.title }}<div class="error" id="todo-title-error" aria-live="polite">{{ todo_create_form.title.errors|join:" " }}</div></div>
+          <div class="field"><label for="{{ todo_create_form.course_name.id_for_label }}">{{ todo_create_form.course_name.label }} <span>(optional)</span></label>{{ todo_create_form.course_name }}<div class="error" id="todo-course-error" aria-live="polite">{{ todo_create_form.course_name.errors|join:" " }}</div></div>
+          <div class="field"><label for="{{ todo_create_form.due_date.id_for_label }}">{{ todo_create_form.due_date.label }} <span>(optional)</span></label>{{ todo_create_form.due_date }}<div class="error" id="todo-due-date-error" aria-live="polite">{{ todo_create_form.due_date.errors|join:" " }}</div></div>
+          <div class="field"><label for="{{ todo_create_form.priority.id_for_label }}">{{ todo_create_form.priority.label }}</label>{{ todo_create_form.priority }}<div class="error" id="todo-priority-error" aria-live="polite">{{ todo_create_form.priority.errors|join:" " }}</div></div>
+        </div>
+        <button class="primary-button" type="submit">Add task <span aria-hidden="true">＋</span></button>
+      </form>
+    </section>
+  </main>
+{% endblock %}
+
+{% block page_scripts %}
+  <script type="module" src="{% static 'planner/dashboard.mjs' %}"></script>
+  {% if todo_create_form.errors or todo_edit_form.errors %}
+    <script>window.addEventListener("DOMContentLoaded", function () { var invalid = document.querySelector("[aria-invalid='true']"); if (invalid) invalid.focus(); });</script>
+  {% endif %}
+{% endblock %}

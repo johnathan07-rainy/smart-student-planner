@@ -1,0 +1,10 @@
+{% extends "planner/base.html" %}
+{% block page_title %}{{ page_title }} · Smart Student Planner{% endblock %}
+{% block active_navigation %}{{ active_page }}{% endblock %}
+{% block breadcrumb %}{{ page_title }}{% endblock %}
+{% block page_content %}
+  <section class="welcome entrance" aria-labelledby="placeholder-heading">
+    <div><p class="eyebrow">WORKSPACE</p><h1 id="placeholder-heading">{{ page_title }}</h1><p class="welcome-copy">This section is coming soon.</p></div>
+  </section>
+  <section class="panel placeholder-panel"><span class="empty-icon" aria-hidden="true">✳</span><h2>{{ page_title }} is coming soon</h2><p>This area is not available yet. Your notes and tasks remain available from the dashboard.</p><a class="text-link" href="{% url 'planner:dashboard' %}">Return to dashboard <span aria-hidden="true">→</span></a></section>
+{% endblock %}

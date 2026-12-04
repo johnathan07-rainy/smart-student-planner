@@ -1,0 +1,86 @@
+{% extends "planner/base.html" %}
+{% load static %}
+{% block page_title %}Overview · Smart Student Planner{% endblock %}
+{% block body_class %}overview-page{% endblock %}
+{% block active_navigation %}dashboard{% endblock %}
+{% block breadcrumb %}Overview{% endblock %}
+{% block topbar %}
+  <header class="topbar overview-topbar">
+    <div><p class="overview-breadcrumb">STUDYSPACE <span aria-hidden="true">/</span> OVERVIEW</p><h1>Overview</h1></div>
+    <div class="topbar-tools">
+      <div class="global-search" aria-label="Search presentation, not currently available"><span class="search-symbol" aria-hidden="true">⌕</span><span>Search your workspace</span><kbd>⌘ K</kbd></div>
+      <div class="profile-chip"><span class="profile-avatar" aria-hidden="true">S</span><span><strong>Student</strong><small>My workspace</small></span><span class="profile-chevron" aria-hidden="true">⌄</span></div>
+    </div>
+  </header>
+{% endblock %}
+{% block page_content %}
+  <div class="overview-dashboard">
+    <section class="overview-welcome entrance" aria-labelledby="greeting">
+      <div class="welcome-copy-block"><p class="overview-eyebrow">A FRESH START, EVERY DAY</p><h2 id="greeting">Good evening!</h2><p>Make today a little more focused, one task at a time.</p><time id="local-date">{{ today|date:"l, F j, Y" }}</time></div>
+      <div class="welcome-art" aria-hidden="true"><span class="welcome-orbit orbit-one"></span><span class="welcome-orbit orbit-two"></span><span class="welcome-sparkle sparkle-one">✦</span><span class="welcome-sparkle sparkle-two">✧</span><span class="welcome-book">▤</span></div>
+    </section>
+
+    <section class="overview-stats" aria-label="Your study statistics">
+      <article class="overview-stat stat-notes entrance"><span class="overview-stat-icon" aria-hidden="true">▤</span><p>Total Notes</p><strong data-count="{{ note_count }}">{{ note_count }}</strong><small>Saved in your library</small></article>
+      <article class="overview-stat stat-tasks entrance"><span class="overview-stat-icon" aria-hidden="true">◷</span><p>Total Tasks</p><strong data-count="{{ todo_count }}">{{ todo_count }}</strong><small>Across your study list</small></article>
+      <article class="overview-stat stat-complete entrance"><span class="overview-stat-icon" aria-hidden="true">✓</span><p>Completed Tasks</p><strong data-count="{{ completed_todo_count }}">{{ completed_todo_count }}</strong><small>Small wins add up</small></article>
+      <article class="overview-stat stat-deadlines entrance"><span class="overview-stat-icon" aria-hidden="true">⌁</span><p>Upcoming Deadlines</p><strong data-count="{{ upcoming_deadline_count }}">{{ upcoming_deadline_count }}</strong><small>Due today or later</small></article>
+    </section>
+
+    <section class="overview-main-grid" aria-label="Calendar and today's tasks">
+      <article class="overview-panel overview-calendar">
+        <div class="overview-panel-heading"><div><p class="overview-section-label">PLAN AHEAD</p><h2>{{ calendar_month }} {{ today|date:"Y" }}</h2></div><a class="overview-inline-link" href="{% url 'planner:planner' %}?month={{ calendar_month_value }}&amp;selected={{ today|date:'Y-m-d' }}">Open planner <span aria-hidden="true">↗</span></a></div>
+        <div class="overview-calendar-grid" role="grid" aria-label="{{ calendar_month }} calendar preview">
+          <div class="overview-weekday-row" role="row"><span role="columnheader">Mon</span><span role="columnheader">Tue</span><span role="columnheader">Wed</span><span role="columnheader">Thu</span><span role="columnheader">Fri</span><span role="columnheader">Sat</span><span role="columnheader">Sun</span></div>
+          {% for week in calendar_weeks %}<div class="overview-calendar-week" role="row">{% for cell in week %}<a class="overview-day{% if not cell.is_current_month %} is-outside{% endif %}{% if cell.is_today %} is-today{% endif %}" role="gridcell" href="{% url 'planner:planner' %}?month={{ calendar_month_value }}&amp;selected={{ cell.date|date:'Y-m-d' }}" aria-label="{{ cell.date|date:'F j, Y' }}{% if cell.task_count %}, {{ cell.task_count }} task{{ cell.task_count|pluralize }}{% endif %}"{% if cell.is_today %} aria-current="date"{% endif %}><span>{{ cell.date.day }}</span>{% if cell.task_count %}<i aria-hidden="true"></i>{% endif %}</a>{% endfor %}</div>{% endfor %}
+        </div>
+        <p class="calendar-preview-note"><span class="calendar-dot" aria-hidden="true"></span> {{ upcoming_deadline_count }} upcoming deadline{{ upcoming_deadline_count|pluralize }} this month and beyond</p>
+      </article>
+
+      <article class="overview-panel today-panel">
+        <div class="overview-panel-heading"><div><p class="overview-section-label">YOUR FOCUS</p><h2>Today's Tasks</h2></div><span class="today-date-pill">{{ today|date:"M j" }}</span></div>
+        <div class="today-task-list">
+          {% for todo in today_todos %}<article class="overview-task{% if todo.completed %} is-complete{% endif %}"><form method="post" action="{% url 'planner:todo-toggle' todo.pk %}">{% csrf_token %}<button class="overview-check" type="submit" aria-label="{% if todo.completed %}Reopen {{ todo.title }}{% else %}Complete {{ todo.title }}{% endif %}" aria-pressed="{{ todo.completed|yesno:'true,false' }}">{% if todo.completed %}✓{% endif %}</button></form><div class="overview-task-content"><h3>{{ todo.title }}</h3><p>{% if todo.course_name %}{{ todo.course_name }} · {% endif %}<span class="priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }}</span></p></div><span class="overview-task-state">{% if todo.completed %}Done{% else %}Today{% endif %}</span></article>
+          {% empty %}<div class="overview-empty"><span aria-hidden="true">✦</span><h3>A little room to breathe</h3><p>No tasks due today. Add a task or enjoy the extra space.</p></div>{% endfor %}
+        </div>
+        <a class="overview-inline-link today-all-link" href="{% url 'planner:tasks' %}">View all tasks <span aria-hidden="true">→</span></a>
+      </article>
+    </section>
+
+    <section class="overview-quick-capture" id="capture" aria-labelledby="capture-title">
+      <div class="overview-panel-heading"><div><p class="overview-section-label">GET IT OUT OF YOUR HEAD</p><h2 id="capture-title">Quick Capture</h2></div><span class="capture-heading-icon" aria-hidden="true">✧</span></div>
+      <div class="overview-capture-grid">
+        {% include "planner/_note_form.html" %}
+        <section class="overview-capture-task" aria-labelledby="capture-task-heading"><div class="capture-subheading"><span class="capture-type-icon task-type-icon" aria-hidden="true">✓</span><div><h3 id="capture-task-heading">Add a task</h3><p>Give your next step a place on the list.</p></div></div>
+          <form method="post" action="{% url 'planner:todo-create' %}" novalidate>{% csrf_token %}
+            <div class="field"><label for="{{ todo_create_form.title.id_for_label }}">{{ todo_create_form.title.label }}</label>{{ todo_create_form.title }}<div class="error" id="todo-title-error" aria-live="polite">{% if todo_create_form.title.errors %}{{ todo_create_form.title.errors|join:" " }}{% endif %}</div></div>
+            <div class="field"><label for="{{ todo_create_form.course_name.id_for_label }}">{{ todo_create_form.course_name.label }} <span>(optional)</span></label>{{ todo_create_form.course_name }}<div class="error" id="todo-course-error" aria-live="polite">{% if todo_create_form.course_name.errors %}{{ todo_create_form.course_name.errors|join:" " }}{% endif %}</div></div>
+            <div class="overview-task-form-row"><div class="field"><label for="{{ todo_create_form.due_date.id_for_label }}">{{ todo_create_form.due_date.label }} <span>(optional)</span></label>{{ todo_create_form.due_date }}<div class="error" id="todo-due-date-error" aria-live="polite">{% if todo_create_form.due_date.errors %}{{ todo_create_form.due_date.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo_create_form.priority.id_for_label }}">{{ todo_create_form.priority.label }}</label>{{ todo_create_form.priority }}<div class="error" id="todo-priority-error" aria-live="polite">{% if todo_create_form.priority.errors %}{{ todo_create_form.priority.errors|join:" " }}{% endif %}</div></div></div>
+            <button class="primary-button" type="submit">Add task <span aria-hidden="true">＋</span></button>
+          </form>
+        </section>
+      </div>
+    </section>
+
+    <section class="overview-secondary-grid" aria-label="Study updates and task lists">
+      <article class="overview-panel overview-deadlines"><div class="overview-panel-heading"><div><p class="overview-section-label">DON'T MISS A THING</p><h2>Upcoming Deadlines</h2></div><a class="overview-inline-link" href="{% url 'planner:planner' %}">Planner <span aria-hidden="true">↗</span></a></div>
+        <div class="overview-compact-list">{% for todo in upcoming_deadlines %}<a class="deadline-row" href="{% url 'planner:planner' %}?month={{ todo.due_date|date:'Y-m' }}&amp;selected={{ todo.due_date|date:'Y-m-d' }}"><span class="deadline-row-date"><strong>{{ todo.due_date|date:"j" }}</strong><small>{{ todo.due_date|date:"M" }}</small></span><span class="deadline-row-copy"><strong>{{ todo.title }}</strong><small>{% if todo.course_name %}{{ todo.course_name }}{% else %}No course{% endif %}</small></span><span class="priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }}</span></a>{% empty %}<div class="overview-empty compact"><span aria-hidden="true">✓</span><h3>Nothing coming up</h3><p>Your upcoming deadlines will appear here.</p></div>{% endfor %}</div>
+      </article>
+
+      <article class="overview-panel overview-recent-notes"><div class="overview-panel-heading"><div><p class="overview-section-label">YOUR KNOWLEDGE</p><h2>Recent Notes</h2></div><a class="overview-inline-link" href="{% url 'planner:notes' %}">All notes <span aria-hidden="true">→</span></a></div>
+        <div class="overview-compact-list">{% for note in notes %}<a class="recent-note-row" href="{% url 'planner:notes' %}{% if note.course_name %}?course={{ note.course_name|urlencode }}{% endif %}"><span class="note-row-icon" aria-hidden="true">▤</span><span><strong>{{ note.title }}</strong><small>{% if note.course_name %}{{ note.course_name }} · {% endif %}{{ note.created_at|date:"M j" }}</small><span class="recent-note-excerpt">{{ note.body|truncatechars:100 }}</span></span><span class="note-row-arrow" aria-hidden="true">→</span></a>{% empty %}<div class="overview-empty compact"><span aria-hidden="true">▤</span><h3>Your notes start here</h3><p>Capture a class highlight or a useful idea above.</p></div>{% endfor %}</div>
+      </article>
+
+      <article class="overview-panel overview-pending"><div class="overview-panel-heading"><div><p class="overview-section-label">ONE STEP AT A TIME</p><h2>Pending Tasks <span class="overview-count">{{ pending_todo_count }}</span></h2></div><a class="overview-inline-link" href="{% url 'planner:tasks' %}">All tasks <span aria-hidden="true">→</span></a></div>
+        <div class="overview-compact-list">{% for todo in todos %}<article class="pending-row"><form method="post" action="{% url 'planner:todo-toggle' todo.pk %}">{% csrf_token %}<button class="overview-check" type="submit" aria-label="Complete {{ todo.title }}" aria-pressed="false"></button></form><div class="pending-row-main"><div class="pending-title-line"><strong>{{ todo.title }}</strong><span class="priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }}</span></div><small>{% if todo.course_name %}{{ todo.course_name }} · {% endif %}{% if todo.due_date %}Due {{ todo.due_date|date:"M j" }}{% else %}No due date{% endif %}</small><details class="overview-edit"><summary>Edit task</summary><form method="post" action="{% url 'planner:todo-edit' todo.pk %}" novalidate>{% csrf_token %}<div class="field"><label for="{{ todo.edit_form.title.id_for_label }}">{{ todo.edit_form.title.label }}</label>{{ todo.edit_form.title }}<div class="error" id="todo-edit-title-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.title.errors %}{{ todo.edit_form.title.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.course_name.id_for_label }}">{{ todo.edit_form.course_name.label }}</label>{{ todo.edit_form.course_name }}<div class="error" id="todo-edit-course-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.course_name.errors %}{{ todo.edit_form.course_name.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.due_date.id_for_label }}">{{ todo.edit_form.due_date.label }}</label>{{ todo.edit_form.due_date }}<div class="error" id="todo-edit-due-date-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.due_date.errors %}{{ todo.edit_form.due_date.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.priority.id_for_label }}">{{ todo.edit_form.priority.label }}</label>{{ todo.edit_form.priority }}<div class="error" id="todo-edit-priority-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.priority.errors %}{{ todo.edit_form.priority.errors|join:" " }}{% endif %}</div></div><button class="secondary-button" type="submit">Save changes</button></form></details></div></article>{% empty %}<div class="overview-empty compact"><span aria-hidden="true">✓</span><h3>You're all caught up</h3><p>New tasks will appear here.</p></div>{% endfor %}</div>
+      </article>
+    </section>
+
+    {% if completed_todos %}<details class="overview-completed-list"><summary>Recently completed tasks <span>{{ completed_todos|length }}</span></summary><div>{% for todo in completed_todos %}<article class="pending-row completed-row"><form method="post" action="{% url 'planner:todo-toggle' todo.pk %}">{% csrf_token %}<button class="overview-check is-checked" type="submit" aria-label="Reopen {{ todo.title }}" aria-pressed="true">✓</button></form><div class="pending-row-main"><strong>{{ todo.title }}</strong><small>{% if todo.course_name %}{{ todo.course_name }} · {% endif %}{% if todo.due_date %}Due {{ todo.due_date|date:"M j" }}{% else %}No due date{% endif %}</small><details class="overview-edit"><summary>Edit task</summary><form method="post" action="{% url 'planner:todo-edit' todo.pk %}" novalidate>{% csrf_token %}<div class="field"><label for="{{ todo.edit_form.title.id_for_label }}">{{ todo.edit_form.title.label }}</label>{{ todo.edit_form.title }}<div class="error" id="todo-edit-title-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.title.errors %}{{ todo.edit_form.title.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.course_name.id_for_label }}">{{ todo.edit_form.course_name.label }}</label>{{ todo.edit_form.course_name }}<div class="error" id="todo-edit-course-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.course_name.errors %}{{ todo.edit_form.course_name.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.due_date.id_for_label }}">{{ todo.edit_form.due_date.label }}</label>{{ todo.edit_form.due_date }}<div class="error" id="todo-edit-due-date-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.due_date.errors %}{{ todo.edit_form.due_date.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ todo.edit_form.priority.id_for_label }}">{{ todo.edit_form.priority.label }}</label>{{ todo.edit_form.priority }}<div class="error" id="todo-edit-priority-error-{{ todo.pk }}" aria-live="polite">{% if todo.edit_form.priority.errors %}{{ todo.edit_form.priority.errors|join:" " }}{% endif %}</div></div><button class="secondary-button" type="submit">Save changes</button></form></details></div></article>{% endfor %}</div></details>{% endif %}
+  </div>
+{% endblock %}
+{% block page_scripts %}
+  <script type="module" src="{% static 'planner/dashboard.mjs' %}"></script>
+  <script type="module" src="{% static 'planner/overview.mjs' %}"></script>
+  {% if form.errors or todo_create_form.errors or todo_edit_form.errors %}<script>window.addEventListener("DOMContentLoaded", function () { var invalid = document.querySelector("[aria-invalid='true']"); if (invalid) invalid.focus(); });</script>{% endif %}
+{% endblock %}

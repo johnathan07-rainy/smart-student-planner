@@ -1,0 +1,72 @@
+{% extends "planner/base.html" %}
+{% load static %}
+{% block page_title %}My Study Notes · Smart Student Planner{% endblock %}
+{% block body_class %}notes-page{% endblock %}
+{% block active_navigation %}notes{% endblock %}
+{% block breadcrumb %}Notes{% endblock %}
+{% block topbar %}
+  <header class="topbar overview-topbar notes-topbar">
+    <div><p class="overview-breadcrumb">STUDYSPACE <span aria-hidden="true">/</span> NOTES</p><h1>My Study Notes</h1></div>
+    <div class="topbar-tools"><div class="global-search" aria-label="Search presentation, not currently available"><span class="search-symbol" aria-hidden="true">⌕</span><span>Search your workspace</span><kbd>⌘ K</kbd></div><div class="profile-chip"><span class="profile-avatar" aria-hidden="true">S</span><span><strong>Student</strong><small>My workspace</small></span><span class="profile-chevron" aria-hidden="true">⌄</span></div></div>
+  </header>
+{% endblock %}
+{% block page_content %}
+  <main class="notes-redesign">
+    <section class="notes-hero entrance" aria-labelledby="notes-page-heading">
+      <div><p class="overview-eyebrow">YOUR KNOWLEDGE LIBRARY</p><h2 id="notes-page-heading">My Study Notes</h2><p>Keep the ideas, insights and class notes you want to find again.</p></div>
+      <a class="notes-create-action" href="#capture"><span aria-hidden="true">＋</span> Create Note</a>
+    </section>
+
+    <section class="notes-tools overview-panel entrance" aria-label="Search and filter notes">
+      <form class="notes-search-form" method="get" role="search" aria-label="Search and filter study notes">
+        <div class="notes-search-field"><label class="visually-hidden" for="notes-search">Search notes</label><span aria-hidden="true">⌕</span><input id="notes-search" name="q" type="search" value="{{ search_query }}" placeholder="Search note titles, content or courses"></div>
+        <div class="notes-course-field"><label class="visually-hidden" for="course-filter">Filter by course</label><span aria-hidden="true">▤</span><input id="course-filter" name="course" type="text" value="{{ course_name }}" placeholder="Filter by course"></div>
+        <button class="notes-filter-button" type="submit">Search notes</button>
+        {% if search_query or course_name %}<a class="notes-clear-filter" href="{% url 'planner:notes' %}">Clear filters</a>{% endif %}
+      </form>
+      <p class="notes-filter-help">Search across your saved note titles and text, or narrow the list by course.</p>
+    </section>
+
+    <section class="notes-results" aria-labelledby="saved-notes-heading">
+      <div class="notes-results-heading"><div><p class="overview-section-label">YOUR LIBRARY</p><h2 id="saved-notes-heading">Saved Notes <span class="notes-total-count">{{ note_count }}</span></h2></div><p class="notes-results-total">{{ notes|length }} shown</p></div>
+      <div class="notes-card-grid" aria-live="polite">
+        {% for note in notes %}
+          <article class="study-note-card">
+            <div class="study-note-top"><span class="study-note-icon" aria-hidden="true">▤</span><time datetime="{{ note.created_at|date:'c' }}">{{ note.created_at|date:"M j, Y" }}</time></div>
+            <h3>{{ note.title }}</h3>
+            <div class="study-note-course">{% if note.course_name %}<span aria-hidden="true">▦</span>{{ note.course_name }}{% else %}<span class="no-course-label">No course label</span>{% endif %}</div>
+            <p class="study-note-preview">{{ note.body|truncatechars:220 }}</p>
+            <div class="study-note-actions"><a class="note-edit-link" href="?edit={{ note.pk }}{% if course_name %}&amp;course={{ course_name|urlencode }}{% endif %}{% if search_query %}&amp;q={{ search_query|urlencode }}{% endif %}" aria-label="Edit {{ note.title }}">Edit note <span aria-hidden="true">→</span></a><form method="post" action="{% url 'planner:note-summarise' note.pk %}">{% csrf_token %}<input type="hidden" name="course" value="{{ course_name }}"><input type="hidden" name="q" value="{{ search_query }}"><button class="note-summarise-button" type="submit">Summarise with AI</button></form></div>
+            {% if ai_summary_note_id == note.pk %}
+              {% if ai_summary %}<section class="note-summary-panel" aria-labelledby="note-summary-heading-{{ note.pk }}" aria-live="polite"><h4 id="note-summary-heading-{{ note.pk }}">AI study summary</h4><h5>Summary</h5><p>{{ ai_summary.summary }}</p><h5>Key concepts</h5><ul>{% for concept in ai_summary.key_concepts %}<li>{{ concept }}</li>{% endfor %}</ul><h5>Revision points</h5><ul>{% for point in ai_summary.revision_points %}<li>{{ point }}</li>{% endfor %}</ul><p class="note-summary-preservation">Your original note has not been changed.</p></section>{% elif ai_summary_error %}<p class="note-summary-error" role="alert">{{ ai_summary_error }}</p>{% endif %}
+            {% endif %}
+            {% if editing_note_id == note.pk %}
+              <details class="note-edit-details" open><summary>Edit note details</summary>
+                <form method="post" action="{% url 'planner:note-edit' note.pk %}" novalidate>{% csrf_token %}<input type="hidden" name="course" value="{{ course_name }}"><input type="hidden" name="q" value="{{ search_query }}">
+                  <div class="field"><label for="{{ note_edit_form.title.id_for_label }}">{{ note_edit_form.title.label }}</label>{{ note_edit_form.title }}<div class="error" id="note-edit-title-error-{{ note.pk }}" aria-live="polite">{% if note_edit_form.title.errors %}{{ note_edit_form.title.errors|join:" " }}{% endif %}</div></div>
+                  <div class="field"><label for="{{ note_edit_form.body.id_for_label }}">{{ note_edit_form.body.label }}</label>{{ note_edit_form.body }}<div class="error" id="note-edit-body-error-{{ note.pk }}" aria-live="polite">{% if note_edit_form.body.errors %}{{ note_edit_form.body.errors|join:" " }}{% endif %}</div></div>
+                  <div class="field"><label for="{{ note_edit_form.course_name.id_for_label }}">{{ note_edit_form.course_name.label }} <span>(optional)</span></label>{{ note_edit_form.course_name }}<div class="error" id="note-edit-course-error-{{ note.pk }}" aria-live="polite">{% if note_edit_form.course_name.errors %}{{ note_edit_form.course_name.errors|join:" " }}{% endif %}</div></div>
+                  <div class="note-edit-actions"><button class="primary-button" type="submit">Save changes</button><a class="note-cancel-link" href="{% url 'planner:notes' %}{% if course_name %}?course={{ course_name|urlencode }}{% endif %}">Cancel</a></div>
+                </form>
+              </details>
+            {% endif %}
+          </article>
+        {% empty %}
+          <div class="notes-empty-state"><span class="notes-empty-icon" aria-hidden="true">▤</span><h3>{% if search_query or course_name %}No notes match those filters{% else %}Your notes start here{% endif %}</h3><p>{% if search_query or course_name %}Try another search or course, or clear the filters to see all your notes.{% else %}Capture a useful idea, a class highlight or a detail you want to remember.{% endif %}</p>{% if search_query or course_name %}<a class="notes-clear-filter" href="{% url 'planner:notes' %}">Show all notes</a>{% else %}<a class="note-edit-link" href="#capture">Create your first note <span aria-hidden="true">→</span></a>{% endif %}</div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="notes-create-panel overview-panel" id="capture" aria-labelledby="create-note-heading">
+      <div class="notes-create-heading"><div><p class="overview-section-label">SAVE FOR LATER</p><h2 id="create-note-heading">Create a Note</h2><p>Add a thought to your library while it’s fresh.</p></div><span class="notes-create-icon" aria-hidden="true">＋</span></div>
+      <form method="post" action="{% url 'planner:notes' %}" novalidate>{% csrf_token %}
+        <div class="notes-create-form-grid"><div class="field"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}<div class="error" id="title-error" aria-live="polite">{% if form.title.errors %}{{ form.title.errors|join:" " }}{% endif %}</div></div><div class="field"><label for="{{ form.course_name.id_for_label }}">{{ form.course_name.label }} <span>(optional)</span></label>{{ form.course_name }}<div class="error" id="course-name-error" aria-live="polite">{% if form.course_name.errors %}{{ form.course_name.errors|join:" " }}{% endif %}</div></div></div>
+        <div class="field"><label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>{{ form.body }}<div class="error" id="body-error" aria-live="polite">{% if form.body.errors %}{{ form.body.errors|join:" " }}{% endif %}</div></div>
+        <button class="primary-button" type="submit">Save note <span aria-hidden="true">→</span></button>
+      </form>
+    </section>
+  </main>
+{% endblock %}
+{% block page_scripts %}
+  {% if form.errors or note_edit_form.errors %}<script>window.addEventListener("DOMContentLoaded", function () { var invalid = document.querySelector("[aria-invalid='true']"); if (invalid) invalid.focus(); });</script>{% endif %}
+{% endblock %}

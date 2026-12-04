@@ -1,0 +1,45 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7fb">
+  <title>{% block page_title %}Smart Student Planner{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'planner/site.css' %}">
+</head>
+<body data-theme="evening" class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Main navigation">
+      <a class="brand" href="{% url 'planner:dashboard' %}" aria-label="Smart Student Planner home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span class="brand-name">study<span>space</span></span>
+      </a>
+      <p class="nav-caption">WORKSPACE</p>
+      <nav class="primary-nav" aria-label="Workspace" data-current="{% block active_navigation %}dashboard{% endblock %}">
+        <a class="nav-link{% if active_page == 'dashboard' %} is-active{% endif %}" href="{% url 'planner:dashboard' %}"{% if active_page == 'dashboard' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⌂</span>Dashboard</a>
+        <a class="nav-link{% if active_page == 'notes' %} is-active{% endif %}" href="{% url 'planner:notes' %}"{% if active_page == 'notes' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▤</span>Notes</a>
+        <a class="nav-link{% if active_page == 'tasks' %} is-active{% endif %}" href="{% url 'planner:tasks' %}"{% if active_page == 'tasks' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">✓</span>Tasks <span class="nav-status">Soon</span></a>
+        <a class="nav-link{% if active_page == 'planner' %} is-active{% endif %}" href="{% url 'planner:planner' %}"{% if active_page == 'planner' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">▦</span>Planner <span class="nav-status">Soon</span></a>
+        <a class="nav-link{% if active_page == 'settings' %} is-active{% endif %}" href="{% url 'planner:settings' %}"{% if active_page == 'settings' %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">⚙</span>Settings <span class="nav-status">Soon</span></a>
+      </nav>
+      <div class="sidebar-note"><span class="sidebar-sparkle" aria-hidden="true">✳</span><p>A little progress each day adds up.</p></div>
+      <div class="sidebar-footer"><span class="avatar" aria-hidden="true">S</span><span><strong>Your study space</strong><small>One step at a time</small></span></div>
+    </aside>
+
+    <main class="main-content" id="main-content">
+      {% block topbar %}<header class="topbar">
+        <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong>{% block breadcrumb %}Dashboard{% endblock %}</strong></div>
+        <p class="today-label">Your personal learning space</p>
+      </header>{% endblock %}
+      <div class="page-content">
+        {% block page_content %}{% endblock %}
+        <footer class="page-footer">Made for your next big idea <span aria-hidden="true">✳</span></footer>
+      </div>
+    </main>
+  </div>
+  <script type="module" src="{% static 'planner/theme.mjs' %}"></script>
+  {% block page_scripts %}{% endblock %}
+</body>
+</html>
