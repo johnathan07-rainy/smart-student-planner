@@ -27,3 +27,26 @@
 ## Deployment and account boundaries
 
 This repository is configured as a local development application (`DEBUG = True`, `ALLOWED_HOSTS = []`) and uses a local SQLite database. It does not implement user accounts or multi-user data isolation. Production deployment requires environment-specific Django hardening and a production database decision.
+
+## Component diagram
+
+```mermaid
+flowchart TD
+    U[Student / Browser]
+    T[Django URL Router]
+    V[Planner Views]
+    F[Forms and Validation]
+    M[Note and Todo Models]
+    DB[(SQLite Database)]
+    AI[AI Integration Helper]
+    G[Groq API]
+    S[Templates and JavaScript]
+
+    U --> T
+    T --> V
+    V --> F
+    F --> M
+    M --> DB
+    V --> S
+    V --> AI
+    AI --> G
