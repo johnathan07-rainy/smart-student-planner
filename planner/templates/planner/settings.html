@@ -1,0 +1,128 @@
+{% extends "planner/base.html" %}
+
+{% block page_title %}Settings · Smart Student Planner{% endblock %}
+{% block body_class %}settings-page{% endblock %}
+{% block active_navigation %}settings{% endblock %}
+{% block breadcrumb %}Settings{% endblock %}
+
+{% block topbar %}
+  <header class="topbar overview-topbar settings-topbar">
+    <div>
+      <p class="overview-breadcrumb">STUDYSPACE <span aria-hidden="true">/</span> SETTINGS</p>
+      <h1>Settings</h1>
+    </div>
+    <div class="topbar-tools">
+      <div class="global-search" aria-label="Search presentation, not currently available">
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+        <span>Search your workspace</span>
+        <kbd>⌘ K</kbd>
+      </div>
+      <div class="profile-chip">
+        <span class="profile-avatar" aria-hidden="true">S</span>
+        <span><strong>Student</strong><small>My workspace</small></span>
+        <span class="profile-chevron" aria-hidden="true">⌄</span>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block page_content %}
+  <div class="settings-redesign">
+    <section class="settings-banner entrance" aria-labelledby="settings-intro-heading">
+      <div>
+        <p class="overview-eyebrow">YOUR WORKSPACE, AT A GLANCE</p>
+        <h2 id="settings-intro-heading">Settings</h2>
+        <p>See how your study space works and what it currently supports.</p>
+      </div>
+      <span class="settings-banner-icon" aria-hidden="true">⚙</span>
+    </section>
+
+    <section class="settings-appearance overview-panel" aria-labelledby="appearance-heading">
+      <div class="settings-section-heading">
+        <span class="settings-section-icon appearance-icon" aria-hidden="true">◐</span>
+        <div>
+          <h2 id="appearance-heading">Appearance</h2>
+          <p>Use the automatic local-time theme or choose one of the existing color palettes.</p>
+        </div>
+      </div>
+      <div class="settings-theme-grid" aria-label="Available themes">
+        <article class="settings-theme-card morning-theme">
+          <span class="settings-theme-symbol" aria-hidden="true">☀</span>
+          <div class="settings-theme-title"><h3>Morning</h3><span>Automatic: 05:00–11:59</span></div>
+          <p>Peach, gold and orange accents.</p>
+        </article>
+        <article class="settings-theme-card afternoon-theme">
+          <span class="settings-theme-symbol" aria-hidden="true">◉</span>
+          <div class="settings-theme-title"><h3>Afternoon</h3><span>Automatic: 12:00–16:59</span></div>
+          <p>Sky blue and turquoise accents.</p>
+        </article>
+        <article class="settings-theme-card evening-theme">
+          <span class="settings-theme-symbol" aria-hidden="true">☾</span>
+          <div class="settings-theme-title"><h3>Evening</h3><span>Automatic: 17:00–04:59</span></div>
+          <p>Deep purple and indigo accents.</p>
+        </article>
+      </div>
+      <div class="settings-theme-control">
+        <div>
+          <label for="theme-preference">Theme preference</label>
+          <p id="theme-preference-help">Automatic follows your device's local time. A fixed theme stays selected until you change it.</p>
+        </div>
+        <select id="theme-preference" name="theme_preference" aria-describedby="theme-preference-help theme-save-status">
+          <option value="auto">Automatic — follow local time</option>
+          <option value="morning">Morning</option>
+          <option value="afternoon">Afternoon</option>
+          <option value="evening">Evening</option>
+        </select>
+      </div>
+      <p class="settings-appearance-note" id="theme-save-status" role="status" aria-live="polite">Automatic theme is active by default. Your selection is saved in this browser.</p>
+    </section>
+
+    <div class="settings-information-grid">
+      <section class="settings-info-card overview-panel" aria-labelledby="profile-heading">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon profile-info-icon" aria-hidden="true">◎</span>
+          <div>
+            <h2 id="profile-heading">Profile display</h2>
+            <p>How your workspace identifies you.</p>
+          </div>
+        </div>
+        <div class="settings-info-copy">
+          <span class="settings-info-status">Informational</span>
+          <div class="settings-profile-name"><span>Display name</span><strong>Student</strong></div>
+          <p>This is a generic label, not a saved account profile. The app has no user account or profile model.</p>
+        </div>
+      </section>
+
+      <section class="settings-info-card overview-panel" aria-labelledby="preferences-heading">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon preferences-icon" aria-hidden="true">☷</span>
+          <div>
+            <h2 id="preferences-heading">Preferences</h2>
+            <p>Current options for notes and tasks.</p>
+          </div>
+        </div>
+        <div class="settings-info-copy">
+          <span class="settings-info-status">No saved preferences</span>
+          <p>The selected theme is saved in this browser. Search and filters work on their pages but are not stored as global preferences.</p>
+        </div>
+      </section>
+
+      <section class="settings-info-card settings-about-card overview-panel" aria-labelledby="about-heading">
+        <div class="settings-section-heading">
+          <span class="settings-section-icon about-icon" aria-hidden="true">ⓘ</span>
+          <div>
+            <h2 id="about-heading">About</h2>
+            <p>Application details and technology.</p>
+          </div>
+        </div>
+        <dl class="settings-about-details">
+          <div><dt>Application</dt><dd>Smart Student Planner</dd></div>
+          <div><dt>Backend</dt><dd>Django {{ django_version }}</dd></div>
+          <div><dt>Python runtime</dt><dd>Python {{ python_version }}</dd></div>
+          <div><dt>Database</dt><dd>SQLite</dd></div>
+          <div><dt>Interface</dt><dd>Django templates, CSS and native JavaScript</dd></div>
+        </dl>
+      </section>
+    </div>
+  </div>
+{% endblock %}

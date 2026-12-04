@@ -1,7 +1,38 @@
+# Local secrets and environment files. Keep the safe example template tracked.
+.env*
+!.env.example
+.envrc
+.direnv/
+
+# Python virtual environments
 .venv/
+.venv-*/
+venv/
+
+# Python-generated files
 __pycache__/
 *.py[cod]
+*$py.class
+
+# OS/editor files
 .DS_Store
-.env
-db.sqlite3
+
+# Local databases and logs
+*.sqlite3
+*.sqlite3-journal
+*.log
+
+# Test, type-checker, and build output
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+coverage.xml
+htmlcov/
+staticfiles/
+node_modules/
+build/
+dist/
+*.egg-info/

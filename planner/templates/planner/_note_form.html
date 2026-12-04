@@ -1,0 +1,9 @@
+<section class="panel capture-panel" aria-labelledby="capture-heading">
+  <div class="section-heading"><div><p class="section-kicker">SAVE FOR LATER</p><h2 id="capture-heading">Capture a note</h2></div><span class="form-badge" aria-hidden="true">＋</span></div>
+  <form method="post" novalidate>{% csrf_token %}
+    <div class="field"><label for="{{ form.title.id_for_label }}">{{ form.title.label }}</label>{{ form.title }}<div class="error" id="title-error" aria-live="polite">{% if form.title.errors %}{{ form.title.errors|join:" " }}{% endif %}</div></div>
+    <div class="field"><label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>{{ form.body }}<div class="error" id="body-error" aria-live="polite">{% if form.body.errors %}{{ form.body.errors|join:" " }}{% endif %}</div></div>
+    <div class="field"><label for="{{ form.course_name.id_for_label }}">{{ form.course_name.label }} <span>(optional)</span></label>{{ form.course_name }}<div class="error" id="course-name-error" aria-live="polite">{% if form.course_name.errors %}{{ form.course_name.errors|join:" " }}{% endif %}</div></div>
+    <button class="primary-button" type="submit">Save note <span aria-hidden="true">→</span></button>
+  </form>
+</section>

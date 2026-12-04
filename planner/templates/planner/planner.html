@@ -1,0 +1,194 @@
+{% extends "planner/base.html" %}
+
+{% block page_title %}Study Planner · Smart Student Planner{% endblock %}
+{% block body_class %}planner-page{% endblock %}
+{% block active_navigation %}planner{% endblock %}
+{% block breadcrumb %}Planner{% endblock %}
+
+{% block topbar %}
+  <header class="topbar overview-topbar planner-topbar">
+    <div>
+      <p class="overview-breadcrumb">STUDYSPACE <span aria-hidden="true">/</span> PLANNER</p>
+      <h1>Study Planner</h1>
+    </div>
+    <div class="topbar-tools">
+      <div class="global-search" aria-label="Search presentation, not currently available">
+        <span class="search-symbol" aria-hidden="true">⌕</span>
+        <span>Search your workspace</span>
+        <kbd>⌘ K</kbd>
+      </div>
+      <div class="profile-chip">
+        <span class="profile-avatar" aria-hidden="true">S</span>
+        <span><strong>Student</strong><small>My workspace</small></span>
+        <span class="profile-chevron" aria-hidden="true">⌄</span>
+      </div>
+    </div>
+  </header>
+{% endblock %}
+
+{% block page_content %}
+  <div class="planner-redesign">
+    <section class="planner-banner entrance" aria-labelledby="planner-intro-heading">
+      <div>
+        <p class="overview-eyebrow">MAKE ROOM FOR WHAT MATTERS</p>
+        <h2 id="planner-intro-heading">Plan your month with confidence</h2>
+        <p>See your deadlines, then take one day at a time.</p>
+      </div>
+      <div class="planner-date-card" aria-label="Today's date">
+        <span>Today</span>
+        <strong>{{ today|date:"M j" }}</strong>
+        <small>{{ today|date:"l" }}</small>
+      </div>
+    </section>
+
+    <div class="planner-redesign-layout entrance">
+      <section class="planner-calendar-panel overview-panel" aria-labelledby="planner-calendar-heading">
+        <div class="planner-calendar-heading">
+          <div>
+            <p class="overview-section-label">MONTH AT A GLANCE</p>
+            <h2 id="planner-calendar-heading">{{ month_name }} <span>{{ year }}</span></h2>
+          </div>
+          <nav class="planner-month-controls" aria-label="Calendar month navigation">
+            <a class="planner-month-button" href="?month={{ previous_month }}&amp;selected={{ previous_selected }}" aria-label="Previous month">‹</a>
+            <a class="planner-today-button" href="?month={{ today|date:'Y-m' }}&amp;selected={{ today|date:'Y-m-d' }}">Today</a>
+            <a class="planner-month-button" href="?month={{ next_month }}&amp;selected={{ next_selected }}" aria-label="Next month">›</a>
+          </nav>
+        </div>
+
+        <div class="planner-month-calendar" role="grid" aria-label="{{ month_name }} {{ year }} calendar" tabindex="0">
+          <div class="planner-weekday-row" role="row">
+            <div role="columnheader">Mon</div><div role="columnheader">Tue</div>
+            <div role="columnheader">Wed</div><div role="columnheader">Thu</div>
+            <div role="columnheader">Fri</div><div role="columnheader">Sat</div>
+            <div role="columnheader">Sun</div>
+          </div>
+          {% for week in weeks %}
+            <div class="planner-calendar-week" role="row">
+              {% for cell in week %}
+                <div class="planner-calendar-day{% if not cell.is_current_month %} is-outside-month{% endif %}{% if cell.is_today %} is-today{% endif %}{% if cell.is_selected %} is-selected{% endif %}" role="gridcell"{% if cell.is_today %} aria-current="date"{% endif %}{% if cell.is_selected %} aria-selected="true"{% endif %}>
+                  <a class="planner-day-link" href="?month={{ month_value }}&amp;selected={{ cell.date|date:'Y-m-d' }}" aria-label="{{ cell.date|date:'F j, Y' }}{% if cell.is_today %}, today{% endif %}{% if cell.is_selected %}, selected{% endif %}{% if cell.todos %}, {{ cell.todos|length }} task{{ cell.todos|length|pluralize }}{% endif %}"{% if cell.is_today %} aria-current="date"{% endif %}>
+                    <span class="planner-day-number">{{ cell.date.day }}</span>
+                  </a>
+                  <div class="planner-calendar-events">
+                    {% for todo in cell.todos %}
+                      <span class="planner-calendar-event priority-{{ todo.priority }}{% if todo.completed %} event-is-complete{% elif todo.due_date < today %} event-is-overdue{% elif todo.due_date == today %} event-is-today{% endif %}" title="{{ todo.get_priority_display }} priority: {{ todo.title }}">
+                        <span class="planner-priority-code" aria-hidden="true">{{ todo.get_priority_display|slice:":1" }}</span>
+                        <span class="visually-hidden">{{ todo.get_priority_display }} priority. </span>
+                        <span class="planner-event-title">{{ todo.title }}</span>
+                        {% if todo.completed %}<span class="visually-hidden">Completed.</span>{% elif todo.due_date < today %}<span class="visually-hidden">Overdue.</span>{% elif todo.due_date == today %}<span class="visually-hidden">Due today.</span>{% else %}<span class="visually-hidden">Upcoming.</span>{% endif %}
+                      </span>
+                    {% endfor %}
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="planner-calendar-legend" aria-label="Calendar priority and task status legend">
+          <span><i class="priority-key high-key" aria-hidden="true">H</i>High</span>
+          <span><i class="priority-key medium-key" aria-hidden="true">M</i>Medium</span>
+          <span><i class="priority-key low-key" aria-hidden="true">L</i>Low</span>
+          <span><i class="status-key overdue-key" aria-hidden="true"></i>Overdue</span>
+          <span><i class="status-key today-key" aria-hidden="true"></i>Due today</span>
+          <span><i class="status-key upcoming-key" aria-hidden="true"></i>Upcoming</span>
+          <span><i class="status-key complete-key" aria-hidden="true">✓</i>Completed</span>
+        </div>
+      </section>
+
+      <aside class="planner-deadline-column" aria-label="Selected date and deadlines">
+        <section class="planner-selected-panel overview-panel" aria-labelledby="selected-date-heading">
+          <div class="planner-side-heading">
+            <div>
+              <p class="overview-section-label">SELECTED DAY</p>
+              <h2 id="selected-date-heading">{{ selected_date|date:"l, F j" }}</h2>
+            </div>
+            <span class="planner-year-label">{{ selected_date|date:"Y" }}</span>
+          </div>
+          <div class="planner-selected-list" aria-live="polite">
+            {% for todo in selected_todos %}
+              <article class="planner-selected-task{% if todo.completed %} is-complete{% elif todo.due_date < today %} is-overdue{% elif todo.due_date == today %} is-due-today{% endif %}">
+                <span class="planner-task-marker" aria-hidden="true"></span>
+                <div class="planner-task-copy">
+                  <h3>{{ todo.title }}</h3>
+                  <p>{% if todo.course_name %}<span>{{ todo.course_name }}</span><span aria-hidden="true"> · </span>{% endif %}{{ todo.due_date|date:"M j, Y" }}</p>
+                </div>
+                <div class="planner-task-labels">
+                  <span class="planner-priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                  <span class="planner-state-label">{% if todo.completed %}Completed{% elif todo.due_date < today %}Overdue{% elif todo.due_date == today %}Due today{% else %}Upcoming{% endif %}</span>
+                </div>
+              </article>
+            {% empty %}
+              <div class="planner-empty-state">
+                <span aria-hidden="true">▦</span>
+                <h3>No tasks for this date</h3>
+                <p>Select another day to see its scheduled tasks.</p>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <section class="planner-deadlines-panel overview-panel" aria-labelledby="deadlines-heading">
+          <div class="planner-side-heading">
+            <div>
+              <p class="overview-section-label">STAY ON TRACK</p>
+              <h2 id="deadlines-heading">Deadlines</h2>
+            </div>
+          </div>
+
+          <section class="planner-deadline-group" aria-labelledby="overdue-heading">
+            <h3 id="overdue-heading">Overdue <span class="overview-count">{{ overdue_todos|length }}</span></h3>
+            <div class="planner-deadline-list">
+              {% for todo in overdue_todos %}
+                <article class="planner-deadline-task is-overdue">
+                  <span class="planner-task-marker" aria-hidden="true"></span>
+                  <div class="planner-task-copy"><h4>{{ todo.title }}</h4><p>{% if todo.course_name %}{{ todo.course_name }}<span aria-hidden="true"> · </span>{% endif %}Due {{ todo.due_date|date:"M j, Y" }}</p></div>
+                  <span class="planner-priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </article>
+              {% empty %}<p class="planner-deadline-empty">No overdue tasks.</p>{% endfor %}
+            </div>
+          </section>
+
+          <section class="planner-deadline-group" aria-labelledby="today-heading">
+            <h3 id="today-heading">Due Today <span class="overview-count">{{ today_todos|length }}</span></h3>
+            <div class="planner-deadline-list">
+              {% for todo in today_todos %}
+                <article class="planner-deadline-task is-due-today">
+                  <span class="planner-task-marker" aria-hidden="true"></span>
+                  <div class="planner-task-copy"><h4>{{ todo.title }}</h4><p>{% if todo.course_name %}{{ todo.course_name }}<span aria-hidden="true"> · </span>{% endif %}Due {{ todo.due_date|date:"M j, Y" }}</p></div>
+                  <span class="planner-priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </article>
+              {% empty %}<p class="planner-deadline-empty">Nothing due today.</p>{% endfor %}
+            </div>
+          </section>
+
+          <section class="planner-deadline-group" aria-labelledby="upcoming-heading">
+            <h3 id="upcoming-heading">Upcoming <span class="overview-count">{{ upcoming_todos|length }}</span></h3>
+            <div class="planner-deadline-list">
+              {% for todo in upcoming_todos %}
+                <article class="planner-deadline-task">
+                  <span class="planner-task-marker" aria-hidden="true"></span>
+                  <div class="planner-task-copy"><h4>{{ todo.title }}</h4><p>{% if todo.course_name %}{{ todo.course_name }}<span aria-hidden="true"> · </span>{% endif %}Due {{ todo.due_date|date:"M j, Y" }}</p></div>
+                  <span class="planner-priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </article>
+              {% empty %}<p class="planner-deadline-empty">No upcoming deadlines.</p>{% endfor %}
+            </div>
+          </section>
+
+          <section class="planner-deadline-group" aria-labelledby="undated-heading">
+            <h3 id="undated-heading">Undated tasks <span class="overview-count">{{ undated_todos|length }}</span></h3>
+            <div class="planner-deadline-list">
+              {% for todo in undated_todos %}
+                <article class="planner-deadline-task{% if todo.completed %} is-complete{% endif %}">
+                  <span class="planner-task-marker" aria-hidden="true"></span>
+                  <div class="planner-task-copy"><h4>{{ todo.title }}{% if todo.completed %} <span class="planner-completed-label">Completed</span>{% endif %}</h4><p>{% if todo.course_name %}{{ todo.course_name }}<span aria-hidden="true"> · </span>{% endif %}No due date</p></div>
+                  <span class="planner-priority-label priority-{{ todo.priority }}">{{ todo.get_priority_display }} priority</span>
+                </article>
+              {% empty %}<p class="planner-deadline-empty">No undated tasks.</p>{% endfor %}
+            </div>
+          </section>
+        </section>
+      </aside>
+    </div>
+  </div>
+{% endblock %}
